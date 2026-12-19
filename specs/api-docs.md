@@ -64,6 +64,7 @@ Product rules come from `PRD.md`. This feature documents the API as it behaves t
 - Describing `/docs` and `/docs/openapi.yaml` inside the description.
 - API versions or more than one description.
 - Documenting the 500 response on each endpoint.
+- Documenting the 400 for malformed JSON on endpoints without a request body (`POST /auth/logout`, `GET /auth/me`). Any request with a malformed JSON body gets it, but on these endpoints it would only be noise.
 - The ROADMAP tasks "sort by rating" and "filter by type"; their endpoints are documented as they are today.
 
 ## Open questions
