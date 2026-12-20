@@ -82,6 +82,20 @@ describe("docs/openapi.yaml", () => {
 
     expect((await documentedOperations()).sort()).toEqual(actual.sort());
   });
+
+  // Swagger UI sends a schema default even when `sort` is empty, and `order`
+  // without `sort` answers 400.
+  it("gives the order parameter of GET /media no schema default", async () => {
+    const api = await parse(OPENAPI_PATH);
+    const listMedia = api.paths?.["/media"]?.get as
+      { parameters?: { name?: string; schema?: object }[] } | undefined;
+    const order = listMedia?.parameters?.find(
+      (parameter) => parameter.name === "order",
+    );
+
+    expect(order?.schema).toBeDefined();
+    expect(order?.schema).not.toHaveProperty("default");
+  });
 });
 
 describe("GET /docs", () => {

@@ -159,6 +159,143 @@ describe("GET /media", () => {
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("errors.page");
   });
+
+  it("matches the status value in any letter case", async () => {
+    await agent
+      .post("/media")
+      .send({ title: "Dune", type: "book", status: "completed" });
+    await agent.post("/media").send({ title: "Hades", type: "game" });
+
+    const res = await agent.get("/media?status=Completed");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ items: [{ title: "Dune" }] });
+  });
+});
+
+describe("GET /media sorted by rating", () => {
+  // Created oldest to newest.
+  const items = [
+    { title: "Old three", status: "completed", rating: 3 },
+    { title: "Five", status: "completed", rating: 5 },
+    { title: "Unrated planned", status: "planned" },
+    { title: "One", status: "completed", rating: 1 },
+    { title: "Unrated completed", status: "completed" },
+    { title: "New three", status: "completed", rating: 3 },
+  ];
+
+  beforeEach(async () => {
+    for (const item of items) {
+      await agent.post("/media").send({ type: "book", ...item });
+    }
+  });
+
+  function titles(body: unknown): string[] {
+    return (body as { items: { title: string }[] }).items.map(
+      (item) => item.title,
+    );
+  }
+
+  it("orders highest first by default, unrated last, ties newest first", async () => {
+    const res = await agent.get("/media?sort=rating");
+
+    expect(res.status).toBe(200);
+    expect(titles(res.body)).toEqual([
+      "Five",
+      "New three",
+      "Old three",
+      "One",
+      "Unrated completed",
+      "Unrated planned",
+    ]);
+  });
+
+  it("orders highest first with order=desc", async () => {
+    const res = await agent.get("/media?sort=rating&order=desc");
+
+    expect(titles(res.body)).toEqual([
+      "Five",
+      "New three",
+      "Old three",
+      "One",
+      "Unrated completed",
+      "Unrated planned",
+    ]);
+  });
+
+  it("orders lowest first with order=asc, unrated still last", async () => {
+    const res = await agent.get("/media?sort=rating&order=asc");
+
+    expect(titles(res.body)).toEqual([
+      "One",
+      "New three",
+      "Old three",
+      "Five",
+      "Unrated completed",
+      "Unrated planned",
+    ]);
+  });
+
+  it("applies the status filter before the sort", async () => {
+    const res = await agent.get("/media?sort=rating&status=completed");
+
+    expect(titles(res.body)).toEqual([
+      "Five",
+      "New three",
+      "Old three",
+      "One",
+      "Unrated completed",
+    ]);
+    expect(res.body).toMatchObject({ totalItems: 5 });
+  });
+
+  it("pages the sorted list with the usual totals", async () => {
+    const res = await agent.get("/media?sort=rating&page=2&perPage=4");
+
+    expect(titles(res.body)).toEqual(["Unrated completed", "Unrated planned"]);
+    expect(res.body).toMatchObject({
+      page: 2,
+      perPage: 4,
+      totalItems: 6,
+      totalPages: 2,
+    });
+    // The response keeps its shape: no field states the applied order.
+    expect(Object.keys(res.body as object).sort()).toEqual([
+      "items",
+      "page",
+      "perPage",
+      "totalItems",
+      "totalPages",
+    ]);
+  });
+
+  it("matches sort and order values in any letter case", async () => {
+    const res = await agent.get("/media?sort=RATING&order=Asc");
+
+    expect(res.status).toBe(200);
+    expect(titles(res.body)[0]).toBe("One");
+  });
+
+  it("ignores a parameter name in another letter case", async () => {
+    const res = await agent.get("/media?Sort=rating");
+
+    expect(res.status).toBe(200);
+    expect(titles(res.body)[0]).toBe("New three");
+  });
+
+  it.each([
+    ["/media?sort=createdAt", "sort"],
+    ["/media?sort=rating&order=up", "order"],
+    ["/media?order=asc", "order"],
+    ["/media?sort=rating&sort=rating", "sort"],
+    ["/media?sort=rating&order=asc&order=asc", "order"],
+  ])("rejects %s with an error on %s", async (url, field) => {
+    const res = await agent.get(url);
+
+    expect(res.status).toBe(400);
+    const body = res.body as { errors: Record<string, string[]> };
+    expect(Object.keys(body.errors)).toEqual([field]);
+  });
 });
 
 describe("another user's items", () => {

@@ -136,15 +136,34 @@ paths:
       description: |
         Returns one page of the signed-in user's items, newest first. Other users' items are never listed.
 
+        - With `sort=rating`, items are ordered by rating; `order` sets the direction (`desc` by default). Items without a rating always come last, in both directions. Items with the same rating, and the items without a rating, are newest first.
+        - The status filter applies first, then the sort, then the split into pages.
+        - The values of `status`, `sort` and `order` match in any letter case (`status=Completed`, `sort=RATING`). Parameter names are case-sensitive.
+        - It answers 400 for an unknown value of `status`, `sort` or `order`, for `order` without `sort`, and for `sort` or `order` given more than once.
+
         Unknown query parameters are ignored.
       security:
         - cookieAuth: []
       parameters:
         - name: status
           in: query
-          description: Return only items with this status.
+          description: Return only items with this status. Any letter case.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          description: Order the list by rating instead of newest first. `rating` is the only value. Any letter case.
+          schema:
+            type: string
+            enum: [rating]
+          example: rating
+        - name: order
+          in: query
+          # No schema default: Swagger UI would send it without `sort`, which answers 400.
+          description: Direction of the sort by rating; allowed only with `sort`. `desc` is highest first (5 to 1), `asc` is lowest first. With `sort=rating` and no `order`, the direction is `desc`. Any letter case.
+          schema:
+            type: string
+            enum: [asc, desc]
         - name: page
           in: query
           description: Page number, from 1.
