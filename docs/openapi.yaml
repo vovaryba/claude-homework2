@@ -136,10 +136,12 @@ paths:
       description: |
         Returns one page of the signed-in user's items, newest first. Other users' items are never listed.
 
+        - `type` takes one type or several types separated by commas (`type=book,movie`) and returns items of any of them. Spaces around each type are trimmed, and a type given twice counts once.
+        - With both `type` and `status`, an item must match both.
         - With `sort=rating`, items are ordered by rating; `order` sets the direction (`desc` by default). Items without a rating always come last, in both directions. Items with the same rating, and the items without a rating, are newest first.
-        - The status filter applies first, then the sort, then the split into pages.
-        - The values of `status`, `sort` and `order` match in any letter case (`status=Completed`, `sort=RATING`). Parameter names are case-sensitive.
-        - It answers 400 for an unknown value of `status`, `sort` or `order`, for `order` without `sort`, and for `sort` or `order` given more than once.
+        - The filters apply first, then the sort, then the split into pages. `totalItems` and `totalPages` count only the filtered items.
+        - The values of `status`, `type`, `sort` and `order` match in any letter case (`status=Completed`, `type=Book`, `sort=RATING`). Parameter names are case-sensitive.
+        - It answers 400 for an unknown value of `status`, `sort` or `order`, for `order` without `sort`, and for `sort` or `order` given more than once. For `type`, it answers 400 when any type in the list is unknown, when the list has an empty element or an element of only spaces (`type=book,`, `type=book, ,movie`), when `type` is empty (`type=`), and when `type` is given more than once (`type=book&type=movie`); no part of the filter is then applied.
 
         Unknown query parameters are ignored.
       security:
@@ -150,6 +152,17 @@ paths:
           description: Return only items with this status. Any letter case.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: type
+          in: query
+          description: Return only items of these types, separated by commas. Leave it out to list every type. Any letter case.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            items:
+              $ref: "#/components/schemas/MediaType"
+          example: [book, movie]
         - name: sort
           in: query
           description: Order the list by rating instead of newest first. `rating` is the only value. Any letter case.

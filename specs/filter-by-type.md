@@ -30,6 +30,8 @@ Each case below answers 400 with an error keyed by `type`, and no part of the fi
 - `type` is empty or holds only spaces: `type=`. An empty `type` does not mean "no filter": to get the whole list, the client leaves `type` out.
 - `type` is given more than once in one request: `type=book&type=movie`. To pass several types, the client uses one `type` with commas.
 
+In each case, the error under `type` is one message for the whole list, however many elements are wrong: a long list of unknown types gives one message, not one per element.
+
 ### With the other list options
 
 - The type filter and the status filter combine: an item must match both. `type=book,movie&status=completed` returns only completed books and movies.

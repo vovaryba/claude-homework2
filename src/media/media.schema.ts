@@ -37,9 +37,31 @@ function caseInsensitive<T extends z.ZodType>(schema: T) {
   );
 }
 
+function isMediaType(value: string): value is MediaTypeValue {
+  return mediaTypeSchema.safeParse(value).success;
+}
+
+const TYPE_LIST_ERROR = `Expected a comma-separated list of ${mediaTypeSchema.options
+  .map((type) => `"${type}"`)
+  .join("|")}`;
+
+// A comma-separated list of types: spaces around each type are trimmed, any
+// letter case matches, a repeated type counts once. An unknown or empty element
+// gives one issue for the whole list, however long it is. A repeated parameter
+// arrives as an array and fails `z.string()`.
+const typeListSchema = z.string().transform((value, ctx) => {
+  const types = value.split(",").map((type) => type.trim().toLowerCase());
+  if (!types.every(isMediaType)) {
+    ctx.issues.push({ code: "custom", message: TYPE_LIST_ERROR, input: value });
+    return z.NEVER;
+  }
+  return [...new Set(types)];
+});
+
 export const listMediaQuerySchema = z
   .object({
     status: caseInsensitive(mediaStatusSchema).optional(),
+    type: typeListSchema.optional(),
     sort: caseInsensitive(z.enum(["rating"])).optional(),
     // No default here: `order` without `sort` must stay detectable.
     order: caseInsensitive(z.enum(["asc", "desc"])).optional(),
@@ -56,6 +78,7 @@ export const mediaIdParamsSchema = z.object({
 });
 
 export type MediaStatusValue = z.infer<typeof mediaStatusSchema>;
+export type MediaTypeValue = z.infer<typeof mediaTypeSchema>;
 export type ListSortValue = NonNullable<ListMediaQuery["sort"]>;
 export type ListOrderValue = NonNullable<ListMediaQuery["order"]>;
 export type CreateMediaInput = z.infer<typeof createMediaSchema>;
