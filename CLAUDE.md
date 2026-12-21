@@ -1,22 +1,22 @@
 # mediateka-api
 
-REST API личного списка книг, фильмов, сериалов и игр. Node 24 запускает `.ts` напрямую, без сборки. Express 5, Prisma 7 + SQLite, Zod 4.
+REST API for a personal list of books, movies, series and games. Node 24 runs `.ts` directly, with no build step. Express 5, Prisma 7 + SQLite, Zod 4.
 
-Каждая фича — четыре файла: `*.router.ts` → `*.controller.ts` → `*.service.ts` + `*.schema.ts` (`src/auth/`, `src/media/`). Новую фичу строй по тому же образцу.
+Each feature is four files: `*.router.ts` → `*.controller.ts` → `*.service.ts` + `*.schema.ts` (`src/auth/`, `src/media/`). Build a new feature on the same pattern.
 
-## Используй существующее
+## Use what exists
 
-- Валидация запроса: `validate({ body, query, params })` из `src/middleware/validate.ts`. Тело заменяется в `req.body`, query и params читай из `res.locals.query` и `res.locals.params`.
-- Ошибки: бросай `ZodError` или `createError(status, msg)` из `http-errors`. `errorHandler` (`src/middleware/error-handler.ts`) превращает `ZodError` в 400 с `errors` по полям.
-- Текущий пользователь: middleware `authenticate` и `getAuthUser(res)` из `src/middleware/authenticate.ts`.
-- Статус, оценка и дата завершения: только через `applyCompletionRule` (`src/media/completion-rule.ts`). Это единственное место, где живёт правило.
-- Поиск элемента пользователя: `getById(userId, id)` из `src/media/media.service.ts` (404 для чужого или несуществующего).
-- Схемы: `src/auth/auth.schema.ts` (`registerSchema`, `loginSchema`) и `src/media/media.schema.ts` (`createMediaSchema`, `updateMediaSchema`, `listMediaQuerySchema`, `mediaIdParamsSchema`, `ratingSchema`, `mediaTypeSchema`, `mediaStatusSchema`). Enum-схемы строятся из Prisma-enum.
-- Прочее: `env` (`src/config/env.ts`), `prisma` (`src/db/prisma.ts`), `logger` (`src/logger.ts`), `hashToken` (`src/helpers/hash-token.ts`).
+- Request validation: `validate({ body, query, params })` from `src/middleware/validate.ts`. The body is replaced in `req.body`; read query and params from `res.locals.query` and `res.locals.params`.
+- Errors: throw `ZodError` or `createError(status, msg)` from `http-errors`. `errorHandler` (`src/middleware/error-handler.ts`) turns a `ZodError` into a 400 with `errors` per field.
+- Current user: the `authenticate` middleware and `getAuthUser(res)` from `src/middleware/authenticate.ts`.
+- Status, rating and completion date: only through `applyCompletionRule` (`src/media/completion-rule.ts`). This is the only place where the rule lives.
+- Finding a user's item: `getById(userId, id)` from `src/media/media.service.ts` (404 for another user's item or a missing one).
+- Schemas: `src/auth/auth.schema.ts` (`registerSchema`, `loginSchema`) and `src/media/media.schema.ts` (`createMediaSchema`, `updateMediaSchema`, `listMediaQuerySchema`, `mediaIdParamsSchema`, `ratingSchema`, `mediaTypeSchema`, `mediaStatusSchema`). The enum schemas are built from the Prisma enums.
+- Other: `env` (`src/config/env.ts`), `prisma` (`src/db/prisma.ts`), `logger` (`src/logger.ts`), `hashToken` (`src/helpers/hash-token.ts`).
 
-## Проверки
+## Checks
 
-Перед сдачей работы прогони все четыре:
+Before you hand in work, run all four:
 
 ```
 npm run typecheck
@@ -25,29 +25,29 @@ npm run format:check
 npm test
 ```
 
-`npm test` удаляет и пересоздаёт `test.db` миграцией (`vitest.global-setup.ts`); `dev.db` не трогает. Тесты лежат рядом с кодом: `src/**/*.test.ts`, HTTP-тесты через supertest.
+`npm test` deletes `test.db` and recreates it with the migration (`vitest.global-setup.ts`); it does not touch `dev.db`. Tests live next to the code: `src/**/*.test.ts`, HTTP tests use supertest.
 
-Ручная проверка на запущенном сервере: зарегистрируй временного пользователя. В конце удали его записи через `DELETE /media/:id`, а самого пользователя — через Prisma в `dev.db` (сессии и записи удаляются вместе с ним). Эндпоинта удаления пользователя в API нет.
+Manual check on a running server: register a temporary user. At the end, delete their items through `DELETE /media/:id`, and the user through Prisma in `dev.db` (their sessions and items are deleted with them). The API has no endpoint to delete a user.
 
-## Ловушки
+## Traps
 
-- Относительные импорты пиши с расширением `.ts` (`./media.service.ts`).
-- Prisma-клиент генерируется в `generated/prisma/` и не хранится в git. После правки `prisma/schema.prisma` запусти `npx prisma generate`.
-- `npm run db:reset` стирает `dev.db` и заливает сид заново. Запускай только по просьбе пользователя.
-- Тела запросов — `z.strictObject` (лишний ключ → 400). Query — обычный `z.object` (лишние параметры игнорируются).
-- Каждый запрос к `MediaItem` фильтруй по `userId`. Чужой элемент отвечает 404, а не 403.
-- Ответы о медиа собирай через `mediaSelect` в `media.service.ts`: в нём нет `userId`.
-- Правила оценки проверяются только в коде. В БД нет CHECK-ограничений, enum хранятся как TEXT.
-- Скриптов `build` и `start` нет. Сервер для разработки: `npm run dev` (порт из `PORT`, по умолчанию 3000).
-- Переменные окружения смотри в `.env.example`. Файл `.env` содержит секреты.
+- Write relative imports with the `.ts` extension (`./media.service.ts`).
+- The Prisma client is generated into `generated/prisma/` and is not kept in git. After you edit `prisma/schema.prisma`, run `npx prisma generate`.
+- `npm run db:reset` wipes `dev.db` and loads the seed again. Run it only when the user asks.
+- Request bodies are `z.strictObject` (an extra key → 400). Query is a plain `z.object` (extra parameters are ignored).
+- Filter every query to `MediaItem` by `userId`. Another user's item answers 404, not 403.
+- Build media responses with `mediaSelect` in `media.service.ts`: it has no `userId`.
+- The rating rules are checked only in code. The DB has no CHECK constraints; enums are stored as TEXT.
+- There are no `build` and `start` scripts. Development server: `npm run dev` (port from `PORT`, default 3000).
+- See the environment variables in `.env.example`. The `.env` file holds secrets.
 
 ## Git
 
-- Пушь только в `main`. Отдельные ветки не создавай.
+- Push only to `main`. Do not create separate branches.
 
 ## Docs
 
-- `PRD.md` — читай перед изменением поведения API, бизнес-правил или валидации. Там правила продукта и открытые вопросы.
-- `ROADMAP.md` — читай, когда выбираешь следующую задачу.
-- `docs/openapi.yaml` — описание API (страница `/docs`). Меняешь эндпоинт — обнови описание в том же изменении. `src/docs/docs.router.test.ts` сверяет только метод и путь; поля, ограничения и ответы сверяй сам.
-- `specs/` — спецификации фич. Читай спецификацию фичи перед тем, как планировать или реализовывать её.
+- `PRD.md`: read it before you change API behavior, business rules or validation. It holds the product rules and open questions.
+- `ROADMAP.md`: read it when you choose the next task.
+- `docs/openapi.yaml`: the API description (the `/docs` page). When you change an endpoint, update the description in the same change. `src/docs/docs.router.test.ts` checks only the method and path; check fields, limits and responses yourself.
+- `specs/`: feature specs. Read a feature's spec before you plan or implement it.

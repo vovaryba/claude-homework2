@@ -1,48 +1,48 @@
 # PRD: mediateka-api
 
-## Продукт
+## Product
 
-Личный список книг, фильмов, сериалов и игр. Человек записывает, что хочет прочитать, посмотреть или пройти, отмечает прогресс и ставит оценку.
+A personal list of books, movies, series and games. A person records what they want to read, watch or play through, marks their progress and gives a rating.
 
-Для кого: каждый пользователь — один человек, который ведёт свой личный список. Это учебный проект, все данные вымышленные. Продукт — только API, без интерфейса.
+Audience: each user is one person who keeps their own personal list. This is a learning project; all data is fictional. The product is an API only, with no user interface.
 
-## Основные функции
+## Main features
 
-- Регистрация, вход, выход, «кто я». Вход держится через cookie-сессию.
-- Элементы списка: создать, посмотреть один, изменить, удалить.
-- Список своих элементов: фильтр по статусу и по типу (один или несколько типов), постраничный вывод, сначала новые или сортировка по оценке.
+- Register, log in, log out, "who am I". The login is kept with a cookie session.
+- List items: create, view one, update, delete.
+- The list of one's own items: filter by status and by type (one or more types), pagination, newest first or sorted by rating.
 
-## Элемент списка
+## List item
 
-- Название, тип, статус, оценка, дата завершения.
-- Типы: книга, фильм, сериал, игра.
-- Статусы: «запланировано», «в процессе», «завершено».
+- Title, type, status, rating, completion date.
+- Types: book, movie, series, game.
+- Statuses: "planned", "in progress", "completed".
 
-## Бизнес-правила (подтверждены заказчиком)
+## Business rules (confirmed by the customer)
 
-1. Пользователи не видят записей друг друга. Чужой элемент выглядит как несуществующий (404).
-2. Оценка — целое число от 1 до 5.
-3. Оценка есть только у завершённых элементов. Попытка поставить оценку незавершённому — ошибка 400. Если элемент уходит из «завершено», оценка стирается.
+1. Users do not see each other's items. Another user's item looks like a missing one (404).
+2. A rating is an integer from 1 to 5.
+3. Only completed items have a rating. An attempt to rate an item that is not completed is a 400 error. If an item leaves "completed", its rating is cleared.
 
-## Как это сейчас работает в коде
+## How the code works now
 
-Это не отдельные правила заказчика, а текущее поведение. Менять его без решения заказчика не нужно.
+These are not separate customer rules, but the current behavior. Do not change it without a customer decision.
 
-- Новый элемент получает статус «запланировано».
-- Оценка при завершении не обязательна. Оценку завершённого элемента можно заменить, но нельзя убрать.
-- Дату завершения ставит система в момент перехода в «завершено». При уходе из «завершено» дата стирается.
-- Переходы между статусами не ограничены. Тип элемента можно менять. Дубли названий разрешены.
+- A new item gets the status "planned".
+- A rating is not required on completion. The rating of a completed item can be replaced but not removed.
+- The system sets the completion date when the item moves to "completed". When the item leaves "completed", the date is cleared.
+- Status transitions are not restricted. The item type can be changed. Duplicate titles are allowed.
 
-## Технические ограничения
+## Technical limits
 
-Заданы в коде, заказчик их не формулировал:
+Set in code; the customer did not state them:
 
-- Название: от 1 до 100 символов, пробелы по краям обрезаются.
-- Список: на странице от 1 до 100 элементов, по умолчанию 20.
-- Значения параметров списка принимаются в любом регистре.
-- Пароль при регистрации — не короче 8 символов. Email хранится в нижнем регистре и уникален.
-- Сессия живёт 7 дней.
+- Title: 1 to 100 characters; spaces at the edges are trimmed.
+- List: 1 to 100 items per page, 20 by default.
+- The values of list parameters are accepted in any letter case.
+- The password at registration is at least 8 characters. The email is stored in lower case and is unique.
+- A session lasts 7 days.
 
-## Открытые вопросы
+## Open questions
 
-Нет.
+None.

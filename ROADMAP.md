@@ -1,3 +1,3 @@
-- done: документация API: описание в `docs/openapi.yaml` в формате OpenAPI и страница Swagger UI; при изменении эндпоинта описание обновляется вместе с кодом
-- done: сортировка списка по оценке
-- done: фильтр списка по типу
+- done: API documentation: an OpenAPI description in `docs/openapi.yaml` and a Swagger UI page; when an endpoint changes, the description is updated together with the code
+- done: sort the list by rating
+- done: filter the list by type
