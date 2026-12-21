@@ -533,7 +533,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MediaItem"
-          description: Newest first.
+          description: Newest first by default. With `sort=rating`, ordered by rating in the `order` direction; items without a rating come last, and equal ratings are newest first.
         page:
           type: integer
         perPage:
